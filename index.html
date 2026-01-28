@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Natura com a Aliada - Sarrià-Sant Gervasi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map { height: 600px; width: 100%; border-radius: 1rem; z-index: 1; }
+        .leaflet-popup-content-wrapper { border-radius: 12px; padding: 0; overflow: hidden; }
+        .leaflet-popup-content { margin: 0; width: 280px !important; }
+    </style>
+</head>
+<body class="bg-slate-50 text-gray-900 font-sans">
+
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="text-emerald-600 w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                <span class="text-xl font-bold tracking-tight">Natura com a Aliada</span>
+            </div>
+            <a href="https://natura-com-aliada-a-la-ciutat-ods-scs.base44.app/" target="_blank" class="text-sm font-medium text-emerald-700 hover:text-emerald-900">Visitar Web Oficial →</a>
+        </div>
+    </nav>
+
+    <header class="py-16 px-6 bg-white">
+        <div class="max-w-4xl mx-auto text-center">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6">Resiliència Climàtica a Sarrià-Sant Gervasi</h1>
+            <p class="text-lg text-slate-600 leading-relaxed">
+                Mapa interactiu d'espais verds, refugis climàtics oficials i propostes de renaturalització per a un districte més fresc i habitable davant el canvi climàtic.
+            </p>
+        </div>
+    </header>
+
+    <section class="max-w-7xl mx-auto px-4 md:px-6 pb-20">
+        <div class="bg-white p-2 rounded-2xl shadow-2xl border border-slate-200">
+            <div id="map"></div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-6 mt-8">
+            <div class="flex items-center gap-2 px-4 py-2 bg-green-100 rounded-full border border-green-200 shadow-sm text-sm font-medium text-green-800">
+                <span class="w-3 h-3 rounded-full bg-green-600"></span> Parcs i Jardins
+            </div>
+            <div class="flex items-center gap-2 px-4 py-2 bg-blue-100 rounded-full border border-blue-200 shadow-sm text-sm font-medium text-blue-800">
+                <span class="w-3 h-3 rounded-full bg-blue-600"></span> Refugis Climàtics
+            </div>
+            <div class="flex items-center gap-2 px-4 py-2 bg-rose-100 rounded-full border border-rose-200 shadow-sm text-sm font-medium text-rose-800">
+                <span class="w-3 h-3 rounded-full bg-rose-600"></span> Noves Propostes
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-slate-900 text-slate-400 py-12 px-6">
+        <div class="max-w-7xl mx-auto text-center">
+            <p class="text-sm mb-2 font-medium uppercase tracking-widest text-slate-500">Projecte ODS - Sarrià-Sant Gervasi</p>
+            <p class="text-xs">© 2026 Natura com a aliada a la ciutat. Totes les coordenades verificades.</p>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Inicialització del mapa centrat a Sarrià-Sant Gervasi
+        const map = L.map('map').setView([41.402, 2.128], 14);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
+        }).addTo(map);
+
+        // Icones Personalitzades
+        function createIcon(color) {
+            return L.divIcon({
+                className: 'custom-div-icon',
+                html: `<div style="background-color: ${color}; width: 16px; height: 16px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [16, 16],
+                iconAnchor: [8, 8]
+            });
+        }
+
+        const icons = {
+            parque: createIcon('#16a34a'),  // Verd
+            refugio: createIcon('#2563eb'), // Blau
+            propuesta: createIcon('#e11d48') // Vermell
+        };
+
+        // --- DADES DELS PARCS ---
+        const parques = [
+            { name: "Turó Park", coords: [41.3944, 2.1396], description: "Parc emblemàtic amb escultures i zona infantil" },
+            { name: "Jardins de la Tamarita", coords: [41.4110, 2.1354], description: "Jardí romàntic amb masia i vegetació exuberant" },
+            { name: "Jardins de Can Castelló", coords: [41.3934, 2.1332], description: "Jardins històrics amb arquitectura modernista" },
+            { name: "Jardins de Can Sentmenat", coords: [41.4010, 2.1158], description: "Jardins amb espècies centenàries i zones tranquil·les" },
+            { name: "Parc de l'Oreneta", coords: [41.4017, 2.1070], description: "Gran parc forestal amb tren miniatura i zones d'esbarjo" },
+            { name: "Parc de Monterols", coords: [41.4018, 2.1402], description: "Parc amb vistes panoràmiques i biodiversitat local" },
+            { name: "Jardins del Turó del Putxet", coords: [41.4064, 2.1448], description: "Mirador natural amb vistes a la ciutat" },
+            { name: "Parc de Joan Reventós", coords: [41.4019, 2.1264], description: "Parc amb zones esportives i àrees de descans" },
+            { name: "Jardins de Vil·la Amèlia", coords: [41.3935, 2.1226], description: "Jardí amb història i vegetació mediterrània" },
+            { name: "Jardins de Vil·la Florida", coords: [41.4046, 2.1336], description: "Espai verd tranquil al barri de Sant Gervasi" },
+            { name: "Parc de Can Ponsic", coords: [41.3986, 2.1223], description: "Parc familiar amb zones de joc" },
+            { name: "Jardins de Ca n'Altimira", coords: [41.4045, 2.1345], description: "Jardins amb caràcter tradicional català" },
+            { name: "Jardins de Piscines i Esports", coords: [41.3916, 2.1384], description: "Zona verda vinculada a equipaments esportius" },
+            { name: "Jardins dels Setze Jutges", coords: [41.4041, 2.1395], description: "Petit jardí urbà al costat del Putxet" },
+            { name: "Jardins de Joan Vinyoli", coords: [41.3936, 2.1284], description: "Espai verd a la zona alta del districte" },
+            { name: "Jardins Josep Amat", coords: [41.4058, 2.1415], description: "Jardins de barri amb vegetació autòctona" },
+            { name: "Jardins del Camp de Sarrià", coords: [41.3913, 2.1288], description: "Zona verda al cor de Sarrià" },
+            { name: "Parc de Collserola", coords: [41.4170, 2.1000], description: "El gran pulmó verd de Barcelona, amb extenses àrees forestals" },
+            { name: "Plaça de Pep Ventura", coords: [41.3948, 2.1311], description: "Plaça amb arbrat i zona infantil" },
+            { name: "Plaça de Manuel Corachan", coords: [41.3963, 2.1251], description: "Espai urbà amb vegetació" },
+            { name: "Plaça de John F. Kennedy", coords: [41.4103, 2.1352], description: "Plaça amb arbres i bancs" },
+            { name: "Plaça de Calvó", coords: [41.3932, 2.1358], description: "Punt de trobada al barri de Sant Gervasi" },
+            { name: "Plaça de Joaquim Folguera", coords: [41.4044, 2.1378], description: "Plaça amb zones verdes davant del Mercat" }
+        ];
+
+        // --- REFUGIS CLIMÀTICS ---
+        const refugiosClimaticos = [
+            { name: "Centre Esportiu Municipal Putxet", coords: [41.4072, 2.1435], description: "CEM El Putxet" },
+            { name: "Vil·la Urània", coords: [41.4012, 2.1462], description: "Equipament amb activitats i climatització" },
+            { name: "CEM Can Caralleu", coords: [41.4035, 2.1065], description: "Centre esportiu a la part alta de Sarrià" },
+            { name: "Casa Orlandai", coords: [41.4001, 2.1205], description: "Centre cultural i refugi climàtic" },
+            { name: "Sant Vicenç de Sarrià", coords: [41.3995, 2.1208], description: "Refugi climàtic obert a la ciutadania" },
+            { name: "Biblioteca J. V. Foix", coords: [41.3989, 2.1238], description: "Biblioteca i espai de descans" },
+            { name: "Biblioteca Joan Maragall", coords: [41.3998, 2.1365], description: "Sant Gervasi - Joan Maragall" },
+            { name: "Pere Pruna", coords: [41.4025, 2.1412], description: "Centre Cívic Pere Pruna" },
+            { name: "Casal Sant Ildefons", coords: [41.3985, 2.1418], description: "Equipament climatitzat" },
+            { name: "Can Castelló", coords: [41.3934, 2.1332], description: "Centre Cívic a Galvany" },
+            { name: "Parròquia de Santa Agnès", coords: [41.3986, 2.1401], description: "Espai fresc i silenciós" },
+            { name: "Col·legi de Metges", coords: [41.4012, 2.1285], description: "Refugi climàtic habilitat per a la gent gran" },
+            { name: "Biblioteca Josep Miracle", coords: [41.4172, 2.1025], description: "Vallvidrera" },
+            { name: "Mercat de Sarrià", coords: [41.3992, 2.1215], description: "Mercat climatitzat (estiu)" },
+            { name: "Mercat de Galvany", coords: [41.3965, 2.1412], description: "Mercat històric climatitzat" },
+            { name: "CosmoCaixa", coords: [41.4132, 2.1305], description: "Museu de la Ciència" },
+            { name: "Vil·la Florida", coords: [41.4046, 2.1336], description: "Centre Cívic i Jardins" }
+        ];
+
+        // --- NOVES PROPOSTES ---
+        const nuevasPropuestas = [
+            { name: "Corredor Verde Bonanova", coords: [41.4030, 2.1350], description: "Eix verd amb arbres autòctons", justificacion: "Connectaria els Jardins de la Tamarita amb el Turó Park..." },
+            { name: "Microparc Via Augusta", coords: [41.3992, 2.1420], description: "Pocket parks a la Via Augusta", justificacion: "Millora de la qualitat de l'aire en una via d'alt trànsit." },
+            { name: "Jardí Vertical C/ Mandri", coords: [41.4015, 2.1385], description: "Aïllament tèrmic a façanes", justificacion: "Reducció de calor acumulada per insolació." },
+            { name: "Bosc Urbà Tres Torres", coords: [41.3945, 2.1285], description: "Plantació intensiva d'arbrat", justificacion: "Augment de la captura de CO2 i ombra a Tres Torres." },
+            { name: "Corredor Biodiversitat Putxet", coords: [41.4042, 2.1432], description: "Connexió ecològica", justificacion: "Facilitaria el moviment de pol·linitzadors." },
+            { name: "Renaturalització Ronda Mitre", coords: [41.3985, 2.1325], description: "Via verda a la Ronda", justificacion: "Reducció de soroll i pol·lució." },
+            { name: "Azotea Verde L'Illa", coords: [41.3892, 2.1352], description: "Jardí urbà a la coberta", justificacion: "Reducció de l'efecte illa de calor comercial." },
+            { name: "Plaza Verde Tres Torres", coords: [41.3962, 2.1288], description: "Node ecològic", justificacion: "Punt de trobada familiar amb ombra." },
+            { name: "Jardín Vertical Estación Sarrià", coords: [41.3995, 2.1215], description: "Façana vegetal FGC", justificacion: "Millora acústica i visual del transport públic." },
+            { name: "Bosque Urbano Zona Universitaria", coords: [41.3850, 2.1120], description: "Bosc lineal al campus", justificacion: "Corredor que connecta amb Collserola." }
+        ];
+
+        // Funció per afegir marcadors
+        function addMarkers(data, iconType, bgColor, textColor) {
+            data.forEach(item => {
+                const marker = L.marker(item.coords, { icon: iconType }).addTo(map);
+                let content = `
+                    <div class="p-4 shadow-sm border-b" style="background-color: ${bgColor}">
+                        <h3 class="font-bold text-lg mb-1" style="color: ${textColor}">${item.name}</h3>
+                        <p class="text-sm opacity-90 leading-snug">${item.description}</p>
+                    </div>`;
+                
+                if(item.justificacion) {
+                    content += `<div class="p-4 text-xs text-gray-700 bg-white leading-relaxed"><strong>Justificació:</strong> ${item.justificacion}</div>`;
+                }
+
+                marker.bindPopup(content);
+            });
+        }
+
+        // Dibuixem tot al mapa amb els colors corresponents
+        addMarkers(parques, icons.parque, '#f0fdf4', '#166534');
+        addMarkers(refugiosClimaticos, icons.refugio, '#eff6ff', '#1e40af');
+        addMarkers(nuevasPropuestas, icons.propuesta, '#fff1f2', '#9f1239');
+
+    </script>
+</body>
+</html>
